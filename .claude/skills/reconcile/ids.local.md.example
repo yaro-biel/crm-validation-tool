@@ -1,0 +1,6 @@
+# Local account IDs
+
+Copy this file to `ids.local.md` (gitignored) and fill in your own values.
+
+- Meta ad account ID: `<YOUR_META_AD_ACCOUNT_ID>`
+- GoHighLevel location ID: `<YOUR_GHL_LOCATION_ID>`

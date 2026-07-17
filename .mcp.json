@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "contractorplus": {
+      "command": "node",
+      "args": [
+        "--env-file=contractorplus-mcp/.env",
+        "contractorplus-mcp/server.mjs"
+      ]
+    }
+  }
+}

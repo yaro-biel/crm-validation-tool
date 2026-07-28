@@ -68,14 +68,22 @@ Call `contractorplus_list_clients` with `created_after: "<start>"`,
 
 ## Step 2 — Classify every GHL contact
 
-Bucket each contact using `source`, `tags`, and `attributionSource`:
+Bucket each contact using `source`, `tags`, and `attributionSource`.
+
+**Precedence rule (IMPORTANT):** a non-empty `source` field ALWAYS wins over
+`attributionSource`-based buckets. Check in this order: (1) Hive Calc, (2) any
+named `source` (e.g. "Calculator - Survey"), (3) Paid Social with campaignId,
+(4) everything else. A contact with `source: "Calculator - Survey"` AND
+`sessionSource: "Social media"` is a **survey lead**, not FB-unattributed —
+getting this wrong removes form leads from the Meta comparison and once
+produced a false "Meta 14 vs GHL 4" flag (real answer: 14 vs 12).
 
 | Bucket | Rule |
 |---|---|
 | **Hive Calc form lead** | `source == "Meta Ads (Hive Calc)"` or tags include `meta ads (hive calc)` (arrive via Zapier: `attributionSource.medium == "zapier"`) |
 | **FB campaign lead (messaging/DM)** | `attributionSource.sessionSource == "Paid Social"` with a `campaignId` — group by campaign |
 | **FB unattributed/organic** | `sessionSource == "Social media"` without campaignId. Contacts named like "Badge Approval"/"Badge Confirmed" are system artifacts — count separately, exclude from lead totals with a note |
-| **GHL-native survey lead** | `source == "Calculator - Survey"` — the old GHL-native Siding Calculator funnel (fired its own Meta events via workflow; retired ~2026-06-18) |
+| **GHL-native survey lead** | `source == "Calculator - Survey"` — the old GHL-native Siding Calculator funnel (fired its own Meta events via workflow; retired ~2026-06-18). NOTE (verified 2026-07-28 from April data): these contacts arrive with **Google Ads paid-search attribution** (`gclid`, `utmSource: google`, sessionSource "Paid Search") — it is a Google funnel whose workflow fired Meta events, so it inflated Meta lead counts without any Meta-attributed GHL contact |
 | **Other named source** | any other non-empty `source` value → give it its own bucket named after the source. Never lump a named source into "unknown" |
 | **Inbound phone/chat** | `attributionSource.medium == "conversation"` or caller-lookup tags |
 | **Manual / other** | `sessionSource` in ("CRM Workflows", "Other") or medium "Manual"/"other"/"CRM UI" |
@@ -113,7 +121,11 @@ Produce a **Discrepancy Report** with:
    - Zapier strips `fbclid`/campaign ID from form leads → the Hive-Calc ↔
      campaign link is inferred from "only active landing-page spend," not proven.
    - Meta's browser `Lead` pixel event has been broken since **2026-06-18**
-     (agency fixing) — until verified fixed, expect Meta ≈ 0 website leads.
+     (agency fixing). Verified via daily breakdown 2026-07-28: Meta reported
+     0 website leads 6/19–6/30 (missing a real 6/27 form) and under-counted
+     July (6 vs 9 real forms) — partial firing, not zero, so something
+     (CAPI?) still reports some leads. Until the fix is verified, expect
+     Meta to UNDER-count website leads by roughly a third.
    - The tool detects **that** systems disagree, not which one is right.
      Root-causing is a human job.
 6. If any pull fails, say which system and why — never fill in with estimates.
